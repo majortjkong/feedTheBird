@@ -5,7 +5,7 @@
 export const CONFIG = {
   physics: {
     gravity: 9.0,          // Erdbeschleunigung [H/s^2]  -> Pendelperiode ~1.5 s
-    damping: 0.34,         // Daempfung der Pendelbewegung [1/s]
+    damping: 0.50,         // Daempfung der Pendelbewegung [1/s] (plaener)
     ropeLen: 0.45,         // Laenge der Angelschnur [H] – 0.45 haelt die
                            // Wurm-Spitze knapp ueber Schnabelhoehe (Pruefung!)
     anchorXFrac: 0.50,     // Aufhaengung: x-Position (Anteil der Schirmbreite)
@@ -13,13 +13,13 @@ export const CONFIG = {
     tiltAccel: 7.5,        // Seitliche Beschleunigung bei voller Neigung [H/s^2]
     tiltDeadzoneDeg: 2.0,  // toter Winkelbereich um 0 Grad
     tiltFullDeg: 45,       // Neigungswinkel fuer volle Beschleunigung
-    gustBase: 0.9,         // Ambient-Gusta (Amplitude) [H/s^2]
-    gustPerLevel: 0.35,    // zusaetzliche Gusten pro Level
+    gustBase: 0.55,        // Ambient-Gusta (Amplitude) [H/s^2]
+    gustPerLevel: 0.22,    // zusaetzliche Gusten pro Level
     driftBase: 0.035,      // Drift des Aufhaengepunkts (Amplitude) [H]
     driftPerLevel: 0.010,
     surgeGapMin: 7,        // Minuter pausa zwischen Boeen [s]
     surgeGapMax: 15,
-    surgeAmp: 2.4,         // Extra-Beschleunigung einer Boe [H/s^2]
+    surgeAmp: 1.7,         // Extra-Beschleunigung einer Boe [H/s^2]
     surgeDur: 1.3,         // Dauer einer Boe [s]
     stepHz: 120,           // Rate der Physik-Substeps
   },
