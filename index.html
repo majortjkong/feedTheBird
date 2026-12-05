@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#141a21">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Wurm füttern – Feed the Bird</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪱</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="bg"></div>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div id="score">🪱 0</div>
+    <button id="muteBtn" aria-label="Ton an/aus">🔊</button>
+  </div>
+
+  <div id="hint" class="gone">Handy neigen – den Wurm schwingen – schnapp!</div>
+
+  <div id="overlay">
+    <div class="card">
+      <h1>Füttere den Vogel</h1>
+      <p class="sub">Der Wurm hängt an einer unsichtbaren Angelschnur.</p>
+      <ul>
+        <li>📱 Handy hochkant halten</li>
+        <li>↔️ Kippen lässt den Wurm pendeln</li>
+        <li>🪱 Ins Schnäbelchen führen – zack!</li>
+      </ul>
+      <button id="startBtn">Start</button>
+      <p class="tiny">AmPC: ← → Pfeiltasten &nbsp;·&nbsp; ?debug für Hitboxen</p>
+    </div>
+  </div>
+
+  <div id="rotate">Bitte hochkant halten 📱↕️</div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
