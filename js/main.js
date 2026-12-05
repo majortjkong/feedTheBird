@@ -75,7 +75,10 @@ const S = {
   surgeT: -1,
   surgeDir: 1,
   ph: Array.from({ length: 6 }, () => rand(0, Math.PI * 2)), // Phasen fuer Wind/Drift
-  reel: { held: false, Lt: C.physics.ropeLen, Le: C.physics.ropeLen, Vel: 0, tickAcc: 0 },
+  // Seil-Zustand: pull = auf der Wurm-Seite eingezogene Laenge [Anteil H],
+  // positives pull = Wurm hoeher. Beim Loslassen bleibt pull stehen (Ratsche).
+  reel: { pointerHeld: false, keyDir: 0, py: null, dispX: 0, dispY: 0,
+          grabPY: 0, grabPull: 0, pull: 0, Le: C.physics.ropeLen, Vel: 0, tickAcc: 0 },
   fps: 60,
 };
 
@@ -90,31 +93,72 @@ function keyAxisFor(key) {
   if (key === 'ArrowRight' || key === 'd' || key === 'D') return 1;
   return null;
 }
-const isReelKey = key => key === ' ' || key === 'ArrowDown';
+// Gedueckt halten + ziehen: das freie Seilende wandert mit Cursor/Finger.
+// Runterziehen = einstecken (Wurm hoch), hochschieben = lassen (Wurm runter).
+// Desktop-Tasten: Leertaste hebt, Pfeil-runter senkt.
+const reelKeysDown = new Set();
+const REEL_KEYS = { ' ': 1, 'ArrowDown': -1 };
+const syncReelHeld = () => {
+  S.reel.keyDir = [...reelKeysDown].pop() || 0;
+};
 window.addEventListener('keydown', e => {
   const k = keyAxisFor(e.key);
   if (k !== null) { keys.add(k); syncKeys(); }
   else if ((e.key === ' ' || e.key === 'Enter') && S.mode === 'menu') startGame();
-  else if (isReelKey(e.key)) { e.preventDefault(); S.reel.held = true; }
+  else if (REEL_KEYS[e.key] && S.mode === 'play') {
+    e.preventDefault();
+    reelKeysDown.add(REEL_KEYS[e.key]);
+    syncReelHeld();
+  }
 });
 window.addEventListener('keyup', e => {
   const k = keyAxisFor(e.key);
   if (k !== null) { keys.delete(k); syncKeys(); }
-  else if (isReelKey(e.key)) S.reel.held = false;
+  else if (REEL_KEYS[e.key]) { reelKeysDown.delete(REEL_KEYS[e.key]); syncReelHeld(); }
 });
-window.addEventListener('blur', () => { keys.clear(); syncKeys(); S.reel.held = false; });
+window.addEventListener('blur', () => {
+  keys.clear(); syncKeys();
+  reelKeysDown.clear(); syncReelHeld();
+  S.reel.pointerHeld = false;
+});
 function syncKeys() { S.keyAxis = [...keys].pop() || 0; }
 
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
-// Faden einziehen: gedrueckt halten – Touch ueberall ausser UI, oder Maus.
+// Seil halten: bei Press-Start Merkpunkt fassen; Ziehen verschiebt pull.
 const isUIHit = t => t instanceof Element && !!t.closest('button, #overlay');
-window.addEventListener('touchstart', e => { if (!isUIHit(e.target)) S.reel.held = true; }, { passive: true });
-window.addEventListener('touchend', e => { if (e.touches.length === 0) S.reel.held = false; });
-window.addEventListener('touchcancel', () => { S.reel.held = false; });
-window.addEventListener('mousedown', e => { if (e.button === 0 && !isUIHit(e.target)) S.reel.held = true; });
-window.addEventListener('mouseup', () => { S.reel.held = false; });
+const grabStart = (clientX, clientY) => {
+  S.reel.pointerHeld = true;
+  S.reel.grabPY = clientY / H;
+  S.reel.grabPull = S.reel.pull;
+  S.reel.py = clientY / H;
+  S.reel.dispX = clientX;
+  S.reel.dispY = clientY;
+};
+window.addEventListener('touchstart', e => {
+  if (!isUIHit(e.target)) grabStart(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+window.addEventListener('touchmove', e => {
+  if (S.reel.pointerHeld && e.touches.length) {
+    S.reel.py = e.touches[0].clientY / H;
+    S.reel.dispX = e.touches[0].clientX;
+    S.reel.dispY = e.touches[0].clientY;
+  }
+}, { passive: true });
+window.addEventListener('touchend', e => { if (e.touches.length === 0) S.reel.pointerHeld = false; });
+window.addEventListener('touchcancel', () => { S.reel.pointerHeld = false; });
+window.addEventListener('mousedown', e => {
+  if (e.button === 0 && !isUIHit(e.target)) grabStart(e.clientX, e.clientY);
+});
+window.addEventListener('mousemove', e => {
+  if (S.reel.pointerHeld) {
+    S.reel.py = e.clientY / H;
+    S.reel.dispX = e.clientX;
+    S.reel.dispY = e.clientY;
+  }
+});
+window.addEventListener('mouseup', () => { S.reel.pointerHeld = false; });
 
 function tiltTarget() {
   let t = S.keyAxis;
@@ -174,21 +218,28 @@ function stepPhysics(h) {
   const rc = C.reel;
   const R = S.reel;
 
-  // Ziellaenge: bei Druck einziehen, ohne Druck langsam nachlassen (nur im Spiel)
-  if (S.mode === 'play') {
-    if (R.held) R.Lt -= rc.rateIn * h;
-    else R.Lt += rc.rateOut * h;
-    R.Lt = clamp(R.Lt, rc.minFrac, p.ropeLen);
+  // Seil ueber die ausserhalb liegende Umlenkung: Wer das freie Ende um
+  // Δ zieht, verliert der Wurm-Ast genau Δ Laenge – reale Gesamtlänge fix.
+  // Ziehen nach unten = einstecken; Loslassen haelt die Position (Ratsche).
+  const heldNow = S.reel.pointerHeld || S.reel.keyDir !== 0;
+  if (S.mode === 'play' && !S.eat) {
+    if (S.reel.pointerHeld && S.reel.py != null) {
+      S.reel.pull = clamp(S.reel.grabPull + (S.reel.py - S.reel.grabPY),
+                          -rc.sinkMaxFrac, rc.liftMaxFrac);
+    } else if (S.reel.keyDir !== 0) {
+      S.reel.pull = clamp(S.reel.pull + S.reel.keyDir * rc.kbRate * h,
+                          -rc.sinkMaxFrac, rc.liftMaxFrac);
+    }
   }
 
-  // Gefederte Umlenkung (ausserhalb des Bildschirms): die aktuelle Laenge
-  // folgt der Ziellaenge wie eine gefederte Angelspitze – Zug holt mit Verzug
-  // und Ausschlag nach, statt starr zu sein.
+  // Die hangende Laenge folgt diesem Ziel ueber eine gefederte Angel:
+  // Verzug + Ausschlag statt starrer Antwort.
+  const lt = p.ropeLen - S.reel.pull;
   const crit = 2 * Math.sqrt(rc.stiffness) * rc.dampRatio;
-  const ae = rc.stiffness * (R.Lt - R.Le) - crit * R.Vel;
-  R.Vel += ae * h;
-  const prevLe = R.Le;
-  R.Le += R.Vel * h;
+  const ae = rc.stiffness * (lt - S.reel.Le) - crit * S.reel.Vel;
+  S.reel.Vel += ae * h;
+  const prevLe = S.reel.Le;
+  S.reel.Le += S.reel.Vel * h;
 
   const g = p.gravity * H;
   const L = R.Le * H;
@@ -239,7 +290,7 @@ function buildPose(bs, feet, tip) {
 
 function computeScene() {
   const anchor = anchorAt(S.time);
-  const L = S.reel.Le * H; // aktuelle (gefederte) Seillaenge
+  const L = S.reel.Le * H; // aktuell (gefederte) hangende Laenge
   const pivot = {
     x: anchor.x + L * Math.sin(pend.theta),
     y: anchor.y + L * Math.cos(pend.theta),
@@ -384,9 +435,12 @@ async function startGame() {
   S.wobAng = pend.theta;
   S.wobVel = 0;
   S.spawnT = 0;
-  S.reel.Lt = S.reel.Le = C.physics.ropeLen;
+  S.reel.pointerHeld = false;
+  S.reel.keyDir = 0;
+  reelKeysDown.clear();
+  S.reel.pull = 0;
+  S.reel.Le = C.physics.ropeLen;
   S.reel.Vel = 0;
-  S.reel.held = false;
   try {
     screen.orientation && screen.orientation.lock
       && screen.orientation.lock('portrait').catch(() => {});
@@ -406,20 +460,24 @@ function render(sc) {
   ctx.clearRect(0, 0, W, H);
   const wv = sc.wormVis;
 
-  // Angelschnur (dezent; beim Einziehen leicht heller = "spannung")
-  const sa = (wv ? wv.alpha : 1) * (S.reel.held ? 0.5 : 0.32);
-  ctx.beginPath();
-  ctx.moveTo(sc.anchor.x, sc.anchor.y);
-  ctx.lineTo(wv.pivot.x, wv.pivot.y);
-  ctx.strokeStyle = `rgba(235,242,255,${sa * 0.25})`;
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(sc.anchor.x, sc.anchor.y);
-  ctx.lineTo(wv.pivot.x, wv.pivot.y);
-  ctx.strokeStyle = `rgba(235,242,255,${sa})`;
-  ctx.lineWidth = 1.3;
-  ctx.stroke();
+  // Angelschnur (dezent; beim Seil-Ziehen leicht heller = "Spannung")
+  const sa = (wv ? wv.alpha : 1) * ((S.reel.pointerHeld || S.reel.keyDir !== 0) ? 0.5 : 0.32);
+  for (const [lw, am] of [[3, 0.25], [1.3, 1]]) {
+    ctx.beginPath();
+    ctx.moveTo(sc.anchor.x, sc.anchor.y);
+    ctx.lineTo(wv.pivot.x, wv.pivot.y);
+    ctx.strokeStyle = `rgba(235,242,255,${sa * am})`;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  }
+  // Markierung dort, wo das Seil gehalten wird
+  if (S.reel.pointerHeld) {
+    ctx.beginPath();
+    ctx.arc(S.reel.dispX, S.reel.dispY, 6, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
 
   // Wurm hinter Vogel/Ast
   drawWorm(ctx, wormImg, wv.pivot, wv.ang, H, { alpha: wv.alpha, scale: wv.scale });
@@ -463,6 +521,7 @@ function renderDebug(sc) {
     `fps ${S.fps.toFixed(0)}  level ${S.level}`,
     `gamma ${S.rawGamma?.toFixed(1) ?? '-'}  tilt ${(S.tilt * 100).toFixed(0)}%`,
     `theta ${(pend.theta * 180 / Math.PI).toFixed(1)}°  omega ${pend.omega.toFixed(2)}`,
+    `gy pull ${(S.reel.pull * 100).toFixed(0)}%  Le ${S.reel.Le.toFixed(3)}  held ${(S.reel.pointerHeld || S.reel.keyDir !== 0) ? 1 : 0}`,
     `eat ${S.eat ? S.eat.t.toFixed(2) : '-'}  feed ${S.feedCount}`,
   ];
   lines.forEach((l, i) => ctx.fillText(l, 10, 16 + i * 14));
@@ -484,8 +543,9 @@ function frame(now) {
   S.tilt += (tiltTarget() - S.tilt) * Math.min(1, dt * 8);
   updateSurge(dt);
 
-  // Klackern beim Einziehen
-  if (S.reel.held && S.mode === 'play' && S.reel.Lt > C.reel.minFrac) {
+  // Klackern, solange das Seil geschwind federt
+  if (((S.reel.pointerHeld || S.reel.keyDir !== 0) && S.mode === 'play')
+      && Math.abs(S.reel.Vel) > 0.45) {
     S.reel.tickAcc += dt;
     if (S.reel.tickAcc >= C.reel.tickInterval) { S.reel.tickAcc = 0; sfx.reelTick(); }
   } else {

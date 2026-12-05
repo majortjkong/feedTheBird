@@ -46,11 +46,9 @@ Am iPhone lässt sich das Spiel zusätzlich zum Home-Bildschirm hinzufügen
 | Eingabe                       | Wirkung                                    |
 |-------------------------------|--------------------------------------------|
 | Handy kippen                  | seitliche Pendelbewegung                   |
-| **gedrückt halten** (Touch)   | Angel-/Umlenkfeder zieht den Faden ein –   |
-|                               | der Wurm steigt (mit elastischem Verzug!)  |
-| Loslassen                     | Faden sinkt wieder zur Basellaenge        |
+| **Seil gedrückt halten +ziehen** | Du fasst das freie Seilende: runterziehen = einstecken (Wurm hoch), hochschieben = lassen (Wurm tiefer). Mit gefederter Angelspitze – Verzug + Ausschlag. Beim Loslassen bleibt die Position erhalten. |
 | ← / → bzw. A / D              | Neigung am Desktop                         |
-| Leertaste / ↓                 | einziehen am Desktop                       |
+| Leertaste / ↓                 | hebt den Wurm / laesst ihn tiefer          |
 | Leertaste / Enter             | Start im Menue                             |
 
 Alle Feinjustierungen liegen in **`js/config.js`** (Physik, Wind, Drift,
@@ -72,11 +70,13 @@ assets/           hintergrund.jpg (Pexels-Foto, weichgezeichnet), wurm.png
 
 Spielprinzip in Kurzform: Der Aufhängepunkt driftet langsam und unsichtbar mit
 (Ziel „Aufhängung schwingt mit"); dazu kommen ambient-Gusts und seltene Böen.
-Gedrückt halten zieht den Faden ueber eine ausserhalb des Bildschirms liegende,
-gefedert gelagerte Umlenkung (Angelruten-Prinzip): Die Seillaenge folgt der
-Ziehlung mit elastischem Verzug und Ausschlag; kuerzere Seile beschleunigen zusaetzlich
-die Pendelrotation (Drehimpuls-Kopplung). Das Nivellement entsteht aus der
-Pendelphysik – gedämpft, aber träg. Der Vogel
+**Die reale Seillaenge ist immer konstant.** Gedrueckt halten packt man das
+freie Seilende (Flaschenzug-Prinzip): wer es um Δ nach unten zieht, gewinnt
+der Wurm-Ast genau Δ Laenge – der Wurm steigt mit gefederter Angelspitze
+(Verzug + Ausschlag statt starr), kuerzere Seile beschleunigen zusaetzlich
+die Pendelrotation (Drehimpuls-Kopplung), und beim Loslassen bleibt die
+Position per Ratsche stehen. Das Nivellement entsteht aus der Pendelphysik –
+gedämpft, aber träg. Der Vogel
 verfolgt den Wurm mit Kopf/Augen, sperrt früh den Schnabel auf (Antizipation)
 und schnappt zu, sobald die Wurm-Spitze den Fangradius erreicht. Alle
 feedsPerLevel Würmer steigt das Niveau (mehr Wind + Drift).
