@@ -68,6 +68,10 @@ export const sfx = {
   gape() {
     noiseBurst({ dur: 0.05, gain: 0.10, freq: 1500, q: 2 });
   },
+  // Schnur-Klackern beim Einziehen (sehr dezent)
+  reelTick() {
+    noiseBurst({ dur: 0.018, gain: 0.07, freq: 2600, q: 4 });
+  },
   // Score-Tick
   score() {
     tone({ type: 'square', f0: 880, f1: 1320, dur: 0.09, gain: 0.05 });

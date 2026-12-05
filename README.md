@@ -43,11 +43,15 @@ Am iPhone lässt sich das Spiel zusätzlich zum Home-Bildschirm hinzufügen
 
 ## Steuerung
 
-| Eingabe            | Wirkung                              |
-|--------------------|--------------------------------------|
-| Handy kippen       | seitliche Pendelbewegung             |
-| ← / → bzw. A / D   | gleiches am Desktop                  |
-| Leertaste / Enter  | Start im Menü                        |
+| Eingabe                       | Wirkung                                    |
+|-------------------------------|--------------------------------------------|
+| Handy kippen                  | seitliche Pendelbewegung                   |
+| **gedrückt halten** (Touch)   | Angel-/Umlenkfeder zieht den Faden ein –   |
+|                               | der Wurm steigt (mit elastischem Verzug!)  |
+| Loslassen                     | Faden sinkt wieder zur Basellaenge        |
+| ← / → bzw. A / D              | Neigung am Desktop                         |
+| Leertaste / ↓                 | einziehen am Desktop                       |
+| Leertaste / Enter             | Start im Menue                             |
 
 Alle Feinjustierungen liegen in **`js/config.js`** (Physik, Wind, Drift,
 Schierigkeit pro Level, Fangradius, Vogelposition, Hintergrund-Weichzeichnung).

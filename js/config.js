@@ -23,6 +23,15 @@ export const CONFIG = {
     surgeDur: 1.3,         // Dauer einer Boe [s]
     stepHz: 120,           // Rate der Physik-Substeps
   },
+  reel: {                  // Faden einziehen: halten => einziehen, los => sacken
+    rateIn: 0.26,          // Einzieggeschwindigkeit [H/s] bei Druck
+    rateOut: 0.10,         // Nachlassgeschwindigkeit [H/s] ohne Druck
+    minFrac: 0.30,         // kuerzeste Seillaenge [Anteil H]
+    stiffness: 110,        // Federsteifigkeit der Umlenkung [1/s^2] – "angeln gefedert"
+    dampRatio: 0.42,       // Daempfung als Anteil der kritischen ( < 1 = federnd)
+    spinCoupling: 0.8,     // Drehimpuls-Kopplung beim Seilaendern (0..1)
+    tickInterval: 0.11,    // Klackertonpausenrate beim Einziehen [s]
+  },
   worm: {
     lenFrac: 0.30,                 // Render-Laenge des Wurms [H]
     knot: { x: 0.455, y: 0.128 },  // Bindungs-Knoten im Sprite (Bruchteile)

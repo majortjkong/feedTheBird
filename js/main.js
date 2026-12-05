@@ -75,6 +75,7 @@ const S = {
   surgeT: -1,
   surgeDir: 1,
   ph: Array.from({ length: 6 }, () => rand(0, Math.PI * 2)), // Phasen fuer Wind/Drift
+  reel: { held: false, Lt: C.physics.ropeLen, Le: C.physics.ropeLen, Vel: 0, tickAcc: 0 },
   fps: 60,
 };
 
@@ -89,20 +90,31 @@ function keyAxisFor(key) {
   if (key === 'ArrowRight' || key === 'd' || key === 'D') return 1;
   return null;
 }
+const isReelKey = key => key === ' ' || key === 'ArrowDown';
 window.addEventListener('keydown', e => {
   const k = keyAxisFor(e.key);
   if (k !== null) { keys.add(k); syncKeys(); }
   else if ((e.key === ' ' || e.key === 'Enter') && S.mode === 'menu') startGame();
+  else if (isReelKey(e.key)) { e.preventDefault(); S.reel.held = true; }
 });
 window.addEventListener('keyup', e => {
   const k = keyAxisFor(e.key);
   if (k !== null) { keys.delete(k); syncKeys(); }
+  else if (isReelKey(e.key)) S.reel.held = false;
 });
-window.addEventListener('blur', () => { keys.clear(); syncKeys(); });
+window.addEventListener('blur', () => { keys.clear(); syncKeys(); S.reel.held = false; });
 function syncKeys() { S.keyAxis = [...keys].pop() || 0; }
 
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
+
+// Faden einziehen: gedrueckt halten – Touch ueberall ausser UI, oder Maus.
+const isUIHit = t => t instanceof Element && !!t.closest('button, #overlay');
+window.addEventListener('touchstart', e => { if (!isUIHit(e.target)) S.reel.held = true; }, { passive: true });
+window.addEventListener('touchend', e => { if (e.touches.length === 0) S.reel.held = false; });
+window.addEventListener('touchcancel', () => { S.reel.held = false; });
+window.addEventListener('mousedown', e => { if (e.button === 0 && !isUIHit(e.target)) S.reel.held = true; });
+window.addEventListener('mouseup', () => { S.reel.held = false; });
 
 function tiltTarget() {
   let t = S.keyAxis;
@@ -159,8 +171,27 @@ let physAcc = 0;
 
 function stepPhysics(h) {
   const p = C.physics;
+  const rc = C.reel;
+  const R = S.reel;
+
+  // Ziellaenge: bei Druck einziehen, ohne Druck langsam nachlassen (nur im Spiel)
+  if (S.mode === 'play') {
+    if (R.held) R.Lt -= rc.rateIn * h;
+    else R.Lt += rc.rateOut * h;
+    R.Lt = clamp(R.Lt, rc.minFrac, p.ropeLen);
+  }
+
+  // Gefederte Umlenkung (ausserhalb des Bildschirms): die aktuelle Laenge
+  // folgt der Ziellaenge wie eine gefederte Angelspitze – Zug holt mit Verzug
+  // und Ausschlag nach, statt starr zu sein.
+  const crit = 2 * Math.sqrt(rc.stiffness) * rc.dampRatio;
+  const ae = rc.stiffness * (R.Lt - R.Le) - crit * R.Vel;
+  R.Vel += ae * h;
+  const prevLe = R.Le;
+  R.Le += R.Vel * h;
+
   const g = p.gravity * H;
-  const L = p.ropeLen * H;
+  const L = R.Le * H;
   // Im Menue wiegt eine sanfte Demo-Toene den Wurm hin und her.
   const tiltInput = S.mode === 'menu'
     ? 0.5 * Math.sin(S.time * 0.5) + 0.18 * Math.sin(S.time * 0.17 + 1)
@@ -168,6 +199,12 @@ function stepPhysics(h) {
   const lat = tiltInput * p.tiltAccel * H + windAt(S.time);
 
   if (!S.eat) pend.step(h, { g, L, damping: p.damping, latAccel: lat });
+
+  // Drehimpuls-Effekt: kuerzeres Seil => zuegtere Rotation (anteilig koppling,
+  // pro Substep begrenzt, damit es stabil bleibt)
+  if (!S.eat && Math.abs(R.Le - prevLe) > 1e-7) {
+    pend.omega *= clamp(Math.pow(prevLe / R.Le, rc.spinCoupling), 0.9, 1.1);
+  }
 
   // Sekundaerfeder: der Koerper haengt dem Fadwinkel mit Verzug nach
   const acc = p.wobbleStiff * (pend.theta - S.wobAng) - p.wobbleDamp * S.wobVel;
@@ -202,7 +239,7 @@ function buildPose(bs, feet, tip) {
 
 function computeScene() {
   const anchor = anchorAt(S.time);
-  const L = C.physics.ropeLen * H;
+  const L = S.reel.Le * H; // aktuelle (gefederte) Seillaenge
   const pivot = {
     x: anchor.x + L * Math.sin(pend.theta),
     y: anchor.y + L * Math.cos(pend.theta),
@@ -347,6 +384,9 @@ async function startGame() {
   S.wobAng = pend.theta;
   S.wobVel = 0;
   S.spawnT = 0;
+  S.reel.Lt = S.reel.Le = C.physics.ropeLen;
+  S.reel.Vel = 0;
+  S.reel.held = false;
   try {
     screen.orientation && screen.orientation.lock
       && screen.orientation.lock('portrait').catch(() => {});
@@ -366,8 +406,8 @@ function render(sc) {
   ctx.clearRect(0, 0, W, H);
   const wv = sc.wormVis;
 
-  // Angelschnur (dezent, Aufhaengung bleibt unsichtbar)
-  const sa = 0.32 * (wv ? wv.alpha : 1);
+  // Angelschnur (dezent; beim Einziehen leicht heller = "spannung")
+  const sa = (wv ? wv.alpha : 1) * (S.reel.held ? 0.5 : 0.32);
   ctx.beginPath();
   ctx.moveTo(sc.anchor.x, sc.anchor.y);
   ctx.lineTo(wv.pivot.x, wv.pivot.y);
@@ -443,6 +483,14 @@ function frame(now) {
 
   S.tilt += (tiltTarget() - S.tilt) * Math.min(1, dt * 8);
   updateSurge(dt);
+
+  // Klackern beim Einziehen
+  if (S.reel.held && S.mode === 'play' && S.reel.Lt > C.reel.minFrac) {
+    S.reel.tickAcc += dt;
+    if (S.reel.tickAcc >= C.reel.tickInterval) { S.reel.tickAcc = 0; sfx.reelTick(); }
+  } else {
+    S.reel.tickAcc = 0;
+  }
 
   // Blink-Timer
   if (S.blinkPhase < 0) {
