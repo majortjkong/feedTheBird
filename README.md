@@ -72,7 +72,11 @@ assets/           hintergrund.jpg (Pexels-Foto, weichgezeichnet), wurm.png
 
 Spielprinzip in Kurzform: Der Aufhängepunkt driftet langsam und unsichtbar mit
 (Ziel „Aufhängung schwingt mit"); dazu kommen ambient-Gusts und seltene Böen.
-Das Nivellement entsteht aus der Pendelphysik – gedämpft, aber träg. Der Vogel
+Gedrückt halten zieht den Faden ueber eine ausserhalb des Bildschirms liegende,
+gefedert gelagerte Umlenkung (Angelruten-Prinzip): Die Seillaenge folgt der
+Ziehlung mit elastischem Verzug und Ausschlag; kuerzere Seile beschleunigen zusaetzlich
+die Pendelrotation (Drehimpuls-Kopplung). Das Nivellement entsteht aus der
+Pendelphysik – gedämpft, aber träg. Der Vogel
 verfolgt den Wurm mit Kopf/Augen, sperrt früh den Schnabel auf (Antizipation)
 und schnappt zu, sobald die Wurm-Spitze den Fangradius erreicht. Alle
 feedsPerLevel Würmer steigt das Niveau (mehr Wind + Drift).
