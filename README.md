@@ -46,7 +46,7 @@ Am iPhone lässt sich das Spiel zusätzlich zum Home-Bildschirm hinzufügen
 | Eingabe                       | Wirkung                                    |
 |-------------------------------|--------------------------------------------|
 | Handy kippen                  | seitliche Pendelbewegung                   |
-| **Seil gedrückt halten +ziehen** | Du fasst das freie Seilende: runterziehen = einstecken (Wurm hoch), hochschieben = lassen (Wurm tiefer). Mit gefederter Angelspitze – Verzug + Ausschlag. Beim Loslassen bleibt die Position erhalten. |
+| **Seil halten + bewegen**     | Der Knick an der Schnur folgt Cursor/Finger federnd. Seitlich bzw. diagonal ziehen erzeugt Mehrlängenweg → der Wurm hebt und wandert; zurückführen senkt. Beim Loslassen federt der Knick zur Geraden zurück. |
 | ← / → bzw. A / D              | Neigung am Desktop                         |
 | Leertaste / ↓                 | hebt den Wurm / laesst ihn tiefer          |
 | Leertaste / Enter             | Start im Menue                             |
@@ -70,12 +70,13 @@ assets/           hintergrund.jpg (Pexels-Foto, weichgezeichnet), wurm.png
 
 Spielprinzip in Kurzform: Der Aufhängepunkt driftet langsam und unsichtbar mit
 (Ziel „Aufhängung schwingt mit"); dazu kommen ambient-Gusts und seltene Böen.
-**Die reale Seillaenge ist immer konstant.** Gedrueckt halten packt man das
-freie Seilende (Flaschenzug-Prinzip): wer es um Δ nach unten zieht, gewinnt
-der Wurm-Ast genau Δ Laenge – der Wurm steigt mit gefederter Angelspitze
-(Verzug + Ausschlag statt starr), kuerzere Seile beschleunigen zusaetzlich
-die Pendelrotation (Drehimpuls-Kopplung), und beim Loslassen bleibt die
-Position per Ratsche stehen. Das Nivellement entsteht aus der Pendelphysik –
+**Die reale Seillaenge ist immer konstant.** Gedrueckt halten packt man die
+Schnur selbst: Ein spuerbarer KNICK entsteht unter Finger/Cursor und folgt ihr
+gefedert (Verzug + Ausschlag, Angelrutenprinzip). Geteilt gilt d1(Aufhaengung
+->Knick) + d2(Knick->Wurm) = L0 – seitlicher Versatz erzeugt Mehrlängenweg und
+damit Hub; kuerzere hangende Seile beschleunigen zusaetzlich die
+Pendelrotation (Drehimpuls-Kopplung). Beim Loslassen federt der Knick zur
+geraden Linie zurueck. Das Nivellement entsteht aus der Pendelphysik –
 gedämpft, aber träg. Der Vogel
 verfolgt den Wurm mit Kopf/Augen, sperrt früh den Schnabel auf (Antizipation)
 und schnappt zu, sobald die Wurm-Spitze den Fangradius erreicht. Alle

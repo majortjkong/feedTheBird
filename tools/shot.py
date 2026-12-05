@@ -25,6 +25,8 @@ KEYDEFS = {
     "ArrowRight": {"key": "ArrowRight", "code": "ArrowRight", "vk": 39},
 }
 
+DRAG_RE = __import__("re").compile(r"^M:([\d.]+),([\d.]+)>([\d.]+),([\d.]+)$")
+
 def main():
     url = sys.argv[1]
     out = sys.argv[2]
@@ -32,7 +34,8 @@ def main():
     width = int(sys.argv[4]) if len(sys.argv) > 4 else 390
     height = int(sys.argv[5]) if len(sys.argv) > 5 else 844
     hold_key = sys.argv[6] if len(sys.argv) > 6 else None
-    kd = KEYDEFS.get(hold_key) if hold_key else None
+    drag = DRAG_RE.match(hold_key) if hold_key else None
+    kd = KEYDEFS.get(hold_key) if hold_key and not drag else None
 
     profile = tempfile.mkdtemp(prefix="cdpbrave.")
     proc = subprocess.Popen([
@@ -82,7 +85,17 @@ def main():
         send("Page.navigate", {"url": url})
         time.sleep(wait)  # echte Zeit: Physik/Animationen laufen
 
-        if kd:  # Taste gedueckt halten, Screenshot entsteht im gehaltenen Zustand
+        if drag:
+            x0, y0, x1, y1 = map(float, drag.groups())
+            send("Input.dispatchMouseEvent", {"type": "mousePressed",
+                 "x": x0, "y": y0, "button": "left", "clickCount": 1})
+            for i in range(1, 9):
+                t = i / 8
+                send("Input.dispatchMouseEvent", {"type": "mouseMoved",
+                     "x": x0 + (x1 - x0) * t, "y": y0 + (y1 - y0) * t, "button": "left"})
+                time.sleep(0.05)
+            time.sleep(1.3)  # halten; Knick folgt federnd dem Cursor
+        elif kd:  # Taste gedueckt halten, Screenshot entsteht im gehaltenen Zustand
             send("Input.dispatchKeyEvent", {"type": "keyDown", **kd})
             time.sleep(1.4)
 

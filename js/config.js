@@ -23,16 +23,18 @@ export const CONFIG = {
     surgeDur: 1.3,         // Dauer einer Boe [s]
     stepHz: 120,           // Rate der Physik-Substeps
   },
-  reel: {                  // Seil ueber unsichtbare Umlenkung (Flaschenzug):
-                          // wer das freie Ende zieht, gewinnt diese Laenge
-                          // zurueck – die reale Gesamtleangaene bleibt KONSTANT.
-    liftMaxFrac: 0.22,     // max. Hebung des Wurms ueber Basislaenge [Anteil H]
-    sinkMaxFrac: 0.08,     // max. Senkung unter Basislaenge [Anteil H]
-    kbRate: 0.30,          // Tastatur: Seilgeschwindigkeit pro Sekunde [Anteil H/s]
-    stiffness: 110,        // Feder auf der hangenden Seillaenge (Angelspitze)
-    dampRatio: 0.42,       // Daempfung als Anteil kritisch (<1 = federnd)
-    spinCoupling: 0.8,     // Drehimpuls-Kopplung bei Seilaenderung (0..1)
-    tickInterval: 0.11,    // Klackertonpausenrate [s]
+  reel: {                  // Seil halten: Greifpunkt wird echte Umlenkung (Knick)
+                           // an der Schnur – reale Gesamtlänge bleibt KONSTANT:
+                           // d1 (Aufhaengung->Knick) + d2 (Knick->Wurm) = L0.
+    latMaxFrac: 0.30,     // max. seitlicher Versatz des Knicks [Anteil Breite]
+    dropMinFrac: 0.08,    // mind. Tiefe des Knicks unter Aufhaengung [Anteil H]
+    minBelowFrac: 0.15,   // min. hangende Laenge unter dem Knick [Anteil H]
+    grabStiff: 240,       // Feder: Knick folgt Cursor/Finger [1/s^2]
+    grabDamp: 0.60,       // Daempfung Anteil kritisch (<1 = federnd)
+    stiffness: 110,       // Feder auf der hangenden Laenge (Angelspitze)
+    dampRatio: 0.42,      // Daempfung Anteil kritisch
+    spinCoupling: 0.8,    // Drehimpuls-Kopplung bei Seilaenderung
+    tickInterval: 0.11,   // Klackertonpausenrate [s]
   },
   worm: {
     lenFrac: 0.30,                 // Render-Laenge des Wurms [H]
